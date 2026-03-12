@@ -1,11 +1,20 @@
 import { GoogleGenAI, Type } from "@google/genai";
 
-const apiKey = process.env.GEMINI_API_KEY;
+// Use a robust way to get the API key that works in both AI Studio and Vercel
+const getApiKey = () => {
+  return (
+    import.meta.env.VITE_GEMINI_API_KEY || 
+    process.env.GEMINI_API_KEY || 
+    ""
+  );
+};
+
+const apiKey = getApiKey();
 if (!apiKey) {
-  console.warn("GEMINI_API_KEY is missing. AI features will not work.");
+  console.warn("GEMINI_API_KEY is missing. AI features will not work. Please set VITE_GEMINI_API_KEY in your environment.");
 }
 
-const ai = new GoogleGenAI({ apiKey: apiKey || "" });
+const ai = new GoogleGenAI({ apiKey });
 
 export interface ExtractedInfo {
   name: string;

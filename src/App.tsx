@@ -45,8 +45,8 @@ export default function App() {
         setIsLoading(false);
         return;
       }
-    } catch (err) {
-      setError("AI extraction failed. Please check your connection or try again.");
+    } catch (err: any) {
+      setError(`AI extraction failed: ${err.message || "Please check your connection or try again."}`);
       console.error("Extraction error:", err);
       setIsLoading(false);
       return;
