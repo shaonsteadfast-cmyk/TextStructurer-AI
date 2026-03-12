@@ -1,5 +1,5 @@
 {
-  "name": "Text Structurer AI",
+  "name": "TextStructurer ",
   "description": "Extract names, IDs, and other structured data from messy, unorganized text using Gemini AI.",
   "requestFramePermissions": []
 }

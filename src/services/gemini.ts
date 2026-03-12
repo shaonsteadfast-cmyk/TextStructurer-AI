@@ -1,6 +1,11 @@
 import { GoogleGenAI, Type } from "@google/genai";
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || "" });
+const apiKey = process.env.GEMINI_API_KEY;
+if (!apiKey) {
+  console.warn("GEMINI_API_KEY is missing. AI features will not work.");
+}
+
+const ai = new GoogleGenAI({ apiKey: apiKey || "" });
 
 export interface ExtractedInfo {
   name: string;
@@ -17,7 +22,9 @@ export async function extractStructuredData(text: string): Promise<ExtractedInfo
     model: "gemini-3-flash-preview",
     contents: `Extract names, IDs, and any other relevant information (email, role, etc.) from the following messy text. 
     
-    IMPORTANT: If the same person (same name) appears multiple times with different pieces of information, AGGREGATE all their data into a single entry for that person. 
+    The text may contain multiple languages (e.g. English and Bengali). 
+    
+    IMPORTANT: If the same person (same name or same ID) appears multiple times with different pieces of information, AGGREGATE all their data into a single entry for that person. 
     
     Return a list of unique people found.
     

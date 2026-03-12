@@ -6,6 +6,7 @@
 import React, { useState } from 'react';
 import { extractStructuredData, ExtractedInfo } from './services/gemini';
 import { cn } from './lib/utils';
+import { supabase } from './lib/supabase';
 import { 
   ClipboardList, 
   Loader2, 
@@ -16,7 +17,8 @@ import {
   Info, 
   Trash2, 
   Sparkles,
-  ArrowRight
+  ArrowRight,
+  Database
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -24,6 +26,7 @@ export default function App() {
   const [input, setInput] = useState('');
   const [results, setResults] = useState<ExtractedInfo[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleProcess = async () => {
@@ -31,16 +34,46 @@ export default function App() {
     
     setIsLoading(true);
     setError(null);
+    let extractedData: ExtractedInfo[] = [];
+
     try {
-      const data = await extractStructuredData(input);
-      setResults(data);
-      if (data.length === 0) {
+      extractedData = await extractStructuredData(input);
+      setResults(extractedData);
+      
+      if (extractedData.length === 0) {
         setError("No structured data could be extracted. Try providing more context.");
+        setIsLoading(false);
+        return;
       }
     } catch (err) {
-      setError("An error occurred while processing the text. Please try again.");
-      console.error(err);
+      setError("AI extraction failed. Please check your connection or try again.");
+      console.error("Extraction error:", err);
+      setIsLoading(false);
+      return;
+    }
+
+    // Try saving to Supabase separately
+    try {
+      setIsSaving(true);
+      const { error: sbError } = await supabase
+        .from('extractions')
+        .insert(extractedData.map(item => ({
+          name: item.name,
+          person_id: item.id,
+          email: item.email,
+          role: item.role,
+          additional_info: item.additionalInfo,
+          raw_text: input
+        })));
+      
+      if (sbError) {
+        console.error('Supabase save error:', sbError.message);
+        // We don't set the main error state here because we want to keep the results visible
+      }
+    } catch (err) {
+      console.error('Supabase unexpected error:', err);
     } finally {
+      setIsSaving(false);
       setIsLoading(false);
     }
   };
@@ -63,6 +96,12 @@ export default function App() {
             <h1 className="font-bold text-xl tracking-tight text-slate-800">TextStructurer <span className="text-indigo-600">AI</span></h1>
           </div>
           <div className="flex items-center gap-4 text-sm font-medium text-slate-500">
+            {isSaving && (
+              <span className="flex items-center gap-1.5 text-indigo-600 animate-pulse">
+                <Database className="w-4 h-4" />
+                Syncing...
+              </span>
+            )}
             <span className="hidden sm:inline">Powered by Gemini 3</span>
             <button 
               onClick={clearAll}
